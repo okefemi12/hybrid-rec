@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hybrid RL Recommender System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #ffffff 0%, #a0a0a0 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: #888;
+            font-size: 1.1em;
+            margin-bottom: 15px;
+        }
+
+        .tech-stack {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 15px;
+        }
+
+        .tech-badge {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #aaa;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .panel h2 {
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .icon {
+            width: 24px;
+            height: 24px;
+            display: inline-block;
+        }
+
+        .products-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .product-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 15px 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            border-color: rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .product-card.selected {
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.1);
+        }
+
+        .product-card.recommended {
+            border-color: #2196F3;
+            background: rgba(33, 150, 243, 0.15);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(33, 150, 243, 0.7); }
+            50% { box-shadow: 0 0 0 10px rgba(33, 150, 243, 0); }
+        }
+
+        .product-icon-large {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .product-name {
+            font-weight: 600;
+            color: #fff;
+            font-size: 0.95em;
+            margin-bottom: 5px;
+        }
+
+        .product-price {
+            color: #4CAF50;
+            font-size: 0.9em;
+            font-weight: bold;
+        }
+
+        .product-id-tiny {
+            font-size: 0.75em;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .history-container {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+            min-height: 80px;
+        }
+
+        .history-title {
+            font-size: 0.9em;
+            color: #888;
+            margin-bottom: 10px;
+        }
+
+        .history-items {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .history-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 6px 10px;
+            border-radius: 6px;
+            font-size: 0.85em;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 14px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #2196F3 0%, #1976D2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(33, 150, 243, 0.4);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: #e0e0e0;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* --- New Analytics Styles --- */
+        .analysis-container {
+            margin-top: 25px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding-top: 20px;
+        }
+
+        .analysis-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .tier-box {
+            background: rgba(0,0,0,0.2);
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
+
+        .tier-title {
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .tier-list {
+            list-style: none;
+        }
+
+        .tier-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            color: #ccc;
+        }
+
+        .tier-high { color: #4CAF50; border-left: 3px solid #4CAF50; }
+        .tier-low { color: #f44336; border-left: 3px solid #f44336; }
+
+        .insight-card {
+            background: rgba(33, 150, 243, 0.05);
+            border: 1px dashed rgba(33, 150, 243, 0.3);
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .insight-title {
+            color: #2196F3;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .insight-text {
+            font-size: 0.9em;
+            line-height: 1.5;
+            color: #ddd;
+        }
+
+        .q-badge {
+            font-family: monospace;
+            background: rgba(255,255,255,0.1);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.85em;
+        }
+        /* --------------------------- */
+
+        .q-values-chart {
+            margin-top: 20px;
+        }
+
+        .q-value-bar {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            gap: 10px;
+        }
+
+        .q-label {
+            width: 120px;
+            font-size: 0.85em;
+            color: #aaa;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            text-align: right;
+        }
+
+        .q-bar-container {
+            flex: 1;
+            height: 24px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .q-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50 0%, #8BC34A 100%);
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 8px;
+        }
+
+        .q-value-text {
+            font-size: 0.8em;
+            color: #fff;
+            font-weight: 600;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 20px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #fff;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.85em;
+            color: #888;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-online {
+            background: #4CAF50;
+            box-shadow: 0 0 10px #4CAF50;
+        }
+
+        .status-offline {
+            background: #f44336;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #888;
+        }
+
+        .recommendation-box {
+            background: rgba(33, 150, 243, 0.1);
+            border: 2px solid #2196F3;
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .recommendation-box h3 {
+            font-size: 1.3em;
+            margin-bottom: 15px;
+            color: #2196F3;
+        }
+
+        .rec-product-display {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .rec-icon { font-size: 4em; }
+        .rec-name { font-size: 1.8em; font-weight: bold; color: #fff; }
+        .rec-price { color: #4CAF50; font-size: 1.2em; font-weight: bold; }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .products-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            .analysis-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1> Hybrid RL Recommender System</h1>
+            <p class="subtitle">Transformer-DQN Agent for E-Commerce Product Recommendations</p>
+            <div class="tech-stack">
+                <span class="tech-badge">Transformer Encoder</span>
+                <span class="tech-badge">Deep Q-Network</span>
+                <span class="tech-badge">TensorFlow Lite</span>
+                <span class="tech-badge">FastAPI</span>
+                <span class="tech-badge">Reinforcement Learning</span>
+            </div>
+        </header>
+
+        <div class="main-grid">
+            <div class="panel">
+                <h2>
+                    Available Products
+                </h2>
+                
+                <div class="products-grid" id="productsGrid">
+                    </div>
+
+                <div class="history-container">
+                    <div class="history-title"> User History (Last 20 Items)</div>
+                    <div class="history-items" id="historyItems">
+                        <span style="color: #666;">No items viewed yet</span>
+                    </div>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn btn-primary" id="getRecommendationBtn">
+                        Get AI Recommendation
+                    </button>
+                    <button class="btn btn-secondary" id="resetBtn">
+                        Reset Session
+                    </button>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h2>
+                    <span class="icon">🧠</span>
+                    AI Agent Insights
+                </h2>
+
+                <div id="recommendationSection" style="display: none;">
+                    <div class="recommendation-box">
+                        <h3>Recommended Product</h3>
+                        <div class="rec-product-display" id="recommendedProductDisplay">
+                            </div>
+                        <p style="color: #888; margin-top: 15px;">Selected based on maximized Q-value</p>
+                    </div>
+
+                    <div class="analysis-container" id="analysisSection">
+                        </div>
+                </div>
+
+                <div class="q-values-chart">
+                    <h3 style="margin-bottom: 15px; color: #aaa; font-size: 1.1em;">Q-Values (Expected Future Rewards)</h3>
+                    <div id="qValuesContainer">
+                        <div class="loading">Waiting for recommendation...</div>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value" id="totalInteractions">0</div>
+                        <div class="stat-label">Interactions</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="historyLength">0</div>
+                        <div class="stat-label">History Size</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">
+                            <span class="status-indicator status-online"></span>
+                            <span id="apiStatus">Online</span>
+                        </div>
+                        <div class="stat-label">API Status</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'https://ecommerce-recommender-system-iikz.onrender.com';
+        const HISTORY_LENGTH = 20;
+        
+        // 1. The Fake Product Catalog (Matches your Model's 10 IDs)
+        const productsCatalog = [
+            { id: 1, name: "Smartphone X", price: "$999", icon: "📱" },
+            { id: 2, name: "Gaming Laptop", price: "$1499", icon: "💻" },
+            { id: 3, name: "Wireless Buds", price: "$199", icon: "🎧" },
+            { id: 4, name: "Smart Watch", price: "$299", icon: "⌚" },
+            { id: 5, name: "DSLR Camera", price: "$899", icon: "📸" },
+            { id: 6, name: "Gaming Mouse", price: "$59", icon: "🖱️" },
+            { id: 7, name: "Mech Keyboard", price: "$129", icon: "⌨️" },
+            { id: 8, name: "4K Monitor", price: "$399", icon: "🖥️" },
+            { id: 9, name: "Blue Speaker", price: "$79", icon: "🔊" },
+            { id: 10, name: "Tablet Pro", price: "$699", icon: "📟" }
+        ];
+
+        let userHistory = [];
+        let totalInteractions = 0;
+
+        // Initialize products grid with Real Data
+        function initProducts() {
+            const grid = document.getElementById('productsGrid');
+            productsCatalog.forEach(product => {
+                const card = document.createElement('div');
+                card.className = 'product-card';
+                card.dataset.productId = product.id;
+                card.innerHTML = `
+                    <span class="product-icon-large">${product.icon}</span>
+                    <div class="product-name">${product.name}</div>
+                    <div class="product-price">${product.price}</div>
+                    <div class="product-id-tiny">ID: ${product.id}</div>
+                `;
+                card.onclick = () => selectProduct(product.id);
+                grid.appendChild(card);
+            });
+        }
+
+        // Handle product selection
+        function selectProduct(productId) {
+            userHistory.push(productId);
+            // Sliding window logic handled by backend logic/display, keeping full history for stats
+            if (userHistory.length > HISTORY_LENGTH) {
+               userHistory.shift(); 
+            }
+            
+            totalInteractions++;
+            updateUI();
+            
+            // Visual feedback
+            const card = document.querySelector(`[data-product-id="${productId}"]`);
+            card.classList.add('selected');
+            setTimeout(() => card.classList.remove('selected'), 300);
+        }
+
+        // Update UI
+        function updateUI() {
+            // Update history display with Icons/Names
+            const historyContainer = document.getElementById('historyItems');
+            if (userHistory.length === 0) {
+                historyContainer.innerHTML = '<span style="color: #666;">No items viewed yet</span>';
+            } else {
+                historyContainer.innerHTML = userHistory
+                    .map(id => {
+                        const p = productsCatalog.find(prod => prod.id === id);
+                        return `<span class="history-item">${p.icon} ${p.name}</span>`;
+                    })
+                    .join('');
+            }
+
+            // Update stats
+            document.getElementById('totalInteractions').textContent = totalInteractions;
+            document.getElementById('historyLength').textContent = userHistory.length;
+
+            // Enable/disable recommendation button
+            document.getElementById('getRecommendationBtn').disabled = userHistory.length === 0;
+        }
+
+        // Generate Analysis HTML based on Q-Values
+        function generateAnalysisHTML(allQValues, recId) {
+            // 1. Merge Q-values with Product Data and Sort Descending
+            const rankedProducts = allQValues
+                .map((q, index) => {
+                    const product = productsCatalog.find(p => p.id === index + 1);
+                    return { ...product, q: q };
+                })
+                .sort((a, b) => b.q - a.q);
+
+            // 2. Categorize
+            const highValue = rankedProducts.slice(0, 3); // Top 3
+            const lowValue = rankedProducts.slice(-3);    // Bottom 3
+            const recProduct = rankedProducts[0];         // The chosen one
+            const worstProduct = lowValue[lowValue.length - 1];
+
+            // 3. Generate HTML
+            return `
+                <h4 style="margin-bottom: 15px; color: #fff;"> Agent Decision Logic</h4>
+                
+                <div class="analysis-grid">
+                    <div class="tier-box tier-high">
+                        <div class="tier-title"> Top Preferences</div>
+                        <ul class="tier-list">
+                            ${highValue.map(p => `
+                                <li class="tier-item">
+                                    <span>${p.icon} ${p.name} ${p.id === recId ? '<b>(Chosen)</b>' : ''}</span>
+                                    <span class="q-badge">${p.q.toFixed(3)}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                    
+                    <div class="tier-box tier-low">
+                        <div class="tier-title"> Avoided Items</div>
+                        <ul class="tier-list">
+                            ${lowValue.map(p => `
+                                <li class="tier-item">
+                                    <span>${p.icon} ${p.name}</span>
+                                    <span class="q-badge">${p.q.toFixed(3)}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="insight-card">
+                    <div class="insight-title"> Why ${recProduct.name}?</div>
+                    <div class="insight-text">
+                        The agent assigned a Q-value of <strong>${recProduct.q.toFixed(3)}</strong> to the ${recProduct.name}, identifying it as the optimal action for this state.
+                        <br><br>
+                        <strong>Observation:</strong> The agent strongly penalized the ${worstProduct.name} 
+                        (Q: ${worstProduct.q.toFixed(3)}), indicating it has learned that this specific user pattern likely does not convert on that category.
+                    </div>
+                </div>
+            `;
+        }
+
+        // Get recommendation from API
+        async function getRecommendation() {
+            if (userHistory.length === 0) {
+                alert('Please select at least one product first!');
+                return;
+            }
+
+            const btn = document.getElementById('getRecommendationBtn');
+            btn.disabled = true;
+            btn.textContent = 'Analyzing...';
+
+            try {
+                const response = await fetch(`${API_URL}/recommend`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ history: userHistory })
+                });
+
+                if (!response.ok) throw new Error('API request failed');
+
+                const data = await response.json();
+                
+                displayRecommendation(data);
+                updateAPIStatus(true);
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Failed to get recommendation. Please check if the API is running.');
+                updateAPIStatus(false);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Get AI Recommendation';
+            }
+        }
+
+        // Display recommendation results
+        function displayRecommendation(data) {
+            const recId = data.recommended_id;
+            const recProduct = productsCatalog.find(p => p.id === recId) || { name: "Unknown", icon: "❓", price: "N/A" };
+
+            // Show recommendation box
+            document.getElementById('recommendationSection').style.display = 'block';
+            document.getElementById('recommendedProductDisplay').innerHTML = `
+                <div class="rec-icon">${recProduct.icon}</div>
+                <div class="rec-name">${recProduct.name}</div>
+                <div class="rec-price">${recProduct.price}</div>
+            `;
+
+            // Inject the New Analysis HTML
+            document.getElementById('analysisSection').innerHTML = generateAnalysisHTML(data.all_q_values, recId);
+
+            // Highlight recommended product
+            document.querySelectorAll('.product-card').forEach(card => {
+                card.classList.remove('recommended');
+            });
+            document.querySelector(`[data-product-id="${recId}"]`)?.classList.add('recommended');
+
+            // Display Q-values chart
+            const qContainer = document.getElementById('qValuesContainer');
+            const maxQ = Math.max(...data.all_q_values);
+            const minQ = Math.min(...data.all_q_values);
+            const range = maxQ - minQ || 1;
+
+            qContainer.innerHTML = data.all_q_values
+                .map((qValue, idx) => {
+                    const productId = idx + 1;
+                    const p = productsCatalog.find(prod => prod.id === productId);
+                    const normalizedWidth = ((qValue - minQ) / range) * 100;
+                    const isRecommended = productId === recId;
+                    
+                    return `
+                        <div class="q-value-bar">
+                            <div class="q-label">${p.icon} ${p.name}</div>
+                            <div class="q-bar-container">
+                                <div class="q-bar-fill" style="width: ${normalizedWidth}%; background: ${isRecommended ? 'linear-gradient(90deg, #2196F3 0%, #64B5F6 100%)' : 'linear-gradient(90deg, #4CAF50 0%, #8BC34A 100%)'}">
+                                    <span class="q-value-text">${qValue.toFixed(3)}</span>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                })
+                .join('');
+        }
+
+        // Update API status
+        function updateAPIStatus(online) {
+            const indicator = document.querySelector('.status-indicator');
+            const status = document.getElementById('apiStatus');
+            
+            if (online) {
+                indicator.className = 'status-indicator status-online';
+                status.textContent = 'Online';
+            } else {
+                indicator.className = 'status-indicator status-offline';
+                status.textContent = 'Offline';
+            }
+        }
+
+        // Reset session
+        function resetSession() {
+            userHistory = [];
+            totalInteractions = 0;
+            
+            document.getElementById('recommendationSection').style.display = 'none';
+            document.getElementById('analysisSection').innerHTML = ''; // Clear analysis
+            document.getElementById('qValuesContainer').innerHTML = '<div class="loading">Waiting for recommendation...</div>';
+            document.querySelectorAll('.product-card').forEach(card => {
+                card.classList.remove('recommended');
+            });
+            
+            updateUI();
+        }
+
+        // Event listeners
+        document.getElementById('getRecommendationBtn').onclick = getRecommendation;
+        document.getElementById('resetBtn').onclick = resetSession;
+
+        // Initialize
+        initProducts();
+        updateUI();
+
+        // Check API status on load
+        fetch(`${API_URL}/`)
+            .then(() => updateAPIStatus(true))
+            .catch(() => updateAPIStatus(false));
+    </script>
+</body>
+</html>
